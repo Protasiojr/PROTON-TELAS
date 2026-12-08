@@ -1,5 +1,22 @@
 /* Kick specific styles.
-   Ensure Kick player iframes are responsive. */
+   Keep the official player's built-in controls inside the visible iframe. */
+
+.screens-grid:has(iframe[src*="player.kick.com"]) {
+    overflow: auto;
+    align-content: start;
+}
+
+.screen-card:has(iframe[src*="player.kick.com"]) {
+    min-width: 336px;
+    min-height: 380px;
+}
+
+.video-container:has(iframe[src*="player.kick.com"]) {
+    min-width: 320px;
+    min-height: 240px;
+    height: 240px;
+    flex: 0 0 240px;
+}
 
 iframe[src*="player.kick.com"],
 .video-container iframe[src*="kick.com"] {

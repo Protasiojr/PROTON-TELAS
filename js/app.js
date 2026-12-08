@@ -81,7 +81,8 @@ function generateScreens(count) {
             link: '',
             activeLink: '',
             visible: true,
-            captionsDisabled: false
+            captionsDisabled: false,
+            kickMuted: false
         };
         AppState.screens.push(screenData);
         container.appendChild(createScreenCard(screenData));
@@ -147,6 +148,7 @@ function updatePlatformIcon(screenId, link) {
 
     // Limpar conteúdo atual
     placeholder.innerHTML = '';
+    updateKickVolumeButton(screenId, link);
 
     if (!link) return;
 
@@ -164,6 +166,28 @@ function updatePlatformIcon(screenId, link) {
         placeholder.innerHTML = `<img src="../assets/kick.svg" alt="Kick" title="Kick" class="platform-icon">`;
         placeholder.setAttribute('title', 'Kick');
     }
+}
+
+function updateKickVolumeButton(screenId, link) {
+    const screen = AppState.screens.find(item => item.id === screenId);
+    const button = document.querySelector(`.btn-kick-volume[data-screen-id="${screenId}"]`);
+    if (!screen || !button) return;
+
+    const isKickLink = Boolean(link && Kick.isValidUrl(link));
+    const activeKickLink = Boolean(screen.activeLink && Kick.isValidUrl(screen.activeLink) && screen.activeLink === link.trim());
+    const muted = screen.kickMuted === true;
+
+    button.hidden = !isKickLink;
+    button.disabled = !activeKickLink;
+    button.title = !activeKickLink
+        ? 'Aplique primeiro este link da KICK'
+        : muted
+            ? 'Ativar som da KICK (recarrega o player)'
+            : 'Silenciar KICK (recarrega o player)';
+    button.setAttribute('aria-label', button.title);
+    button.setAttribute('aria-pressed', String(muted));
+    button.querySelector('i').className = muted ? 'bi bi-volume-mute-fill' : 'bi bi-volume-up-fill';
+    button.classList.toggle('active', muted);
 }
 
 function createScreenCard(screenData) {
@@ -189,6 +213,9 @@ function createScreenCard(screenData) {
                     </button>
                     <button class="btn-control btn-caption-toggle" data-action="captions" data-screen-id="${screenData.id}" title="Aplique um vídeo compatível para controlar legendas" aria-label="Aplique um vídeo compatível para controlar legendas" aria-pressed="false" disabled>
                         <i class="bi bi-badge-cc"></i>
+                    </button>
+                    <button class="btn-control btn-kick-volume" data-action="kick-volume" data-screen-id="${screenData.id}" title="Controle de som da KICK" aria-label="Controle de som da KICK" aria-pressed="false" hidden>
+                        <i class="bi bi-volume-up-fill"></i>
                     </button>
                 </div>
                 <input type="text" 
@@ -277,11 +304,29 @@ function handleScreenButtonClick(e) {
         toggleVideoVisibility(screenId);
     } else if (action === 'captions') {
         toggleScreenCaptions(screenId);
+    } else if (action === 'kick-volume') {
+        toggleKickMute(screenId);
     } else if (action === 'refresh') {
         refreshVideo(screenId);
     } else if (action === 'apply') {
         applyVideo(screenId);
     }
+}
+
+function toggleKickMute(screenId) {
+    const screen = AppState.screens.find(item => item.id === screenId);
+    if (!screen || !Kick.isValidUrl(screen.activeLink || '')) return;
+
+    const channelId = Kick.extractChannelId(screen.activeLink);
+    const container = document.getElementById(`videoContainer-${screenId}`);
+    const iframe = container?.querySelector('iframe[src*="player.kick.com"]');
+    if (!channelId || !iframe) return;
+
+    // O embed oficial não oferece controle de volume por API; a KICK documenta
+    // o parâmetro `muted`, então a alternância atualiza/recarrega o iframe.
+    screen.kickMuted = !screen.kickMuted;
+    iframe.src = Kick.getNativeIframeUrl(channelId, screen.kickMuted);
+    updateKickVolumeButton(screenId, screen.activeLink);
 }
 
 function toggleScreenCaptions(screenId) {
@@ -418,24 +463,10 @@ function renderVideo(screenId, link) {
         container.innerHTML = Vimeo.getPlyrContainerHtml(vimeoId, screenId);
         initializePlyr(screenId, `#player-${screenId}`);
     } else if (twitchData) {
-        // Se a aplicação estiver sendo aberta via file: ou sem hostname, o
-        // Twitch bloqueará o embed por causa de CSP/frame-ancestors. Detectamos
-        // este caso e mostramos uma mensagem orientando o usuário a rodar
-        // o app via servidor local (ex: http://localhost:5500).
-        const protocol = window.location.protocol;
-        const hostname = window.location.hostname;
-        if (protocol === 'file:' || !hostname) {
-            container.innerHTML = `
-                <div class="video-placeholder">
-                    <i class="bi bi-exclamation-triangle"></i>
-                    <span>Embed Twitch bloqueado: rode a aplicação via servidor local (ex: http://localhost:5500) para permitir o parâmetro "parent" requerido pelo Twitch.</span>
-                </div>
-            `;
-        } else {
-            container.innerHTML = Twitch.getNativeIframeHtml(twitchData, screenId);
-        }
+        renderTwitchEmbed(container, twitchData, screenId);
     } else if (kickId) {
-        container.innerHTML = Kick.getNativeIframeHtml(kickId, screenId);
+        const screen = AppState.screens.find(item => item.id === screenId);
+        container.innerHTML = Kick.getNativeIframeHtml(kickId, screenId, screen?.kickMuted === true);
     } else {
         // Vídeo local ou direto
         if (link.match(/\.(mp4|webm|ogg)$/i) || link.startsWith('blob:')) {
@@ -454,6 +485,21 @@ function renderVideo(screenId, link) {
     updateCaptionButton(screenId);
 }
 
+function renderTwitchEmbed(container, twitchData, screenId) {
+    const parentHost = Twitch.getParentHost();
+    if (!parentHost) {
+        container.innerHTML = `
+            <div class="video-placeholder">
+                <i class="bi bi-exclamation-triangle"></i>
+                <span>Para exibir Twitch, abra esta aplicação por HTTPS ou por um servidor local em localhost. A Twitch exige um domínio válido no parâmetro "parent"; abrir o arquivo diretamente não funciona.</span>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = Twitch.getNativeIframeHtml(twitchData, screenId);
+}
+
 // Fallback para player nativo (sem Plyr ou em caso de erro)
 function renderNativeVideo(container, link, screenId) {
     const youtubeId = YouTube.extractVideoId(link);
@@ -466,9 +512,10 @@ function renderNativeVideo(container, link, screenId) {
     } else if (vimeoId) {
         container.innerHTML = Vimeo.getNativeIframeHtml(vimeoId, screenId);
     } else if (twitchData) {
-        container.innerHTML = Twitch.getNativeIframeHtml(twitchData, screenId);
+        renderTwitchEmbed(container, twitchData, screenId);
     } else if (kickId) {
-        container.innerHTML = Kick.getNativeIframeHtml(kickId, screenId);
+        const screen = AppState.screens.find(item => item.id === screenId);
+        container.innerHTML = Kick.getNativeIframeHtml(kickId, screenId, screen?.kickMuted === true);
     } else {
         container.innerHTML = `
             <iframe
@@ -588,7 +635,8 @@ function saveConfigurations() {
             id: screen.id,
             link: document.getElementById(`linkInput-${screen.id}`).value.trim(),
             visible: screen.visible,
-            captionsDisabled: screen.captionsDisabled
+            captionsDisabled: screen.captionsDisabled,
+            kickMuted: screen.kickMuted === true
         })),
         version: '11.0',
         savedAt: new Date().toISOString()
@@ -653,6 +701,7 @@ function loadConfigurations(config) {
             screen.link = screenConfig.link || '';
             screen.visible = screenConfig.visible !== undefined ? screenConfig.visible : true;
             screen.captionsDisabled = screenConfig.captionsDisabled === true;
+            screen.kickMuted = screenConfig.kickMuted === true;
             const screenCard = document.querySelector(`.screen-card[data-screen-id="${screen.id}"]`);
             screenCard?.classList.toggle('captions-disabled', screen.captionsDisabled);
             updateCaptionButton(screen.id);

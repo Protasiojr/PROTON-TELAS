@@ -19,19 +19,23 @@ const Kick = {
     },
 
     // Gera o URL do iframe para player nativo
-    getNativeIframeUrl: function(channelId) {
-        return `https://player.kick.com/${channelId}?autoplay=true`;
+    getNativeIframeUrl: function(channelId, muted = false) {
+        const params = new URLSearchParams({ autoplay: 'true', muted: String(muted) });
+        return `https://player.kick.com/${encodeURIComponent(channelId)}?${params}`;
     },
 
     // Gera o HTML do iframe para player nativo
-    getNativeIframeHtml: function(channelId, screenId) {
-        const iframeUrl = this.getNativeIframeUrl(channelId);
+    getNativeIframeHtml: function(channelId, screenId, muted = false) {
+        const iframeUrl = this.getNativeIframeUrl(channelId, muted);
         return `
             <iframe
                 src="${iframeUrl}"
+                width="100%"
+                height="100%"
+                title="Player da KICK"
                 allowfullscreen
                 scrolling="no"
-                allow="autoplay; fullscreen">
+                allow="autoplay; fullscreen; encrypted-media; picture-in-picture">
             </iframe>
         `;
     },

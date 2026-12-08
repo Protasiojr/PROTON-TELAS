@@ -14,7 +14,7 @@ npx http-server . -p 5500
 python -m http.server 5500
 ```
 
-- Acesse `http://localhost:5500` no navegador.
+- Acesse `http://localhost:5500` no navegador. O endereço `localhost` é aceito para desenvolvimento local.
 
 Como usar
 
@@ -25,11 +25,12 @@ Como usar
 
 Plataformas suportadas
 
-- YouTube, Vimeo, Twitch (requer servidor local), Kick e vídeos diretos (.mp4, .webm, .ogg).
+- YouTube, Vimeo, Twitch, Kick e vídeos diretos (.mp4, .webm, .ogg).
 
 Notas
 
-- Twitch exige o parâmetro `parent` com o domínio; rode via `localhost` para permitir o embed.
+- Twitch exige o parâmetro `parent` com o domínio atual e um player visível de pelo menos 400 × 300 px. Abra a aplicação por `localhost` em desenvolvimento ou por HTTPS em produção. A abertura direta de `index.html` (`file://`) não permite Twitch. Se a grade não tiver espaço, ela expande e permite rolagem para manter o tamanho mínimo do player.
+- Na KICK, o botão de alto-falante dos controles da tela alterna entre som e mudo usando o parâmetro oficial `muted`; essa ação recarrega o player. Para ajustar o nível de volume, use o controle nativo dentro do player.
 - Os ícones e favicon estão em `assets/`.
 
 Arquivos principais

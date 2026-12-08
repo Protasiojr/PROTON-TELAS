@@ -386,7 +386,12 @@ body {
     background-color: #475569;
 }
 
-.btn-caption-toggle[hidden] {
+.btn-kick-volume.active {
+    background-color: #475569;
+}
+
+.btn-caption-toggle[hidden],
+.btn-kick-volume[hidden] {
     display: none !important;
 }
 

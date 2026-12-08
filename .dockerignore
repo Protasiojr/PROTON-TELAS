@@ -2,3 +2,6 @@
 Dockerfile
 .dockerignore
 README.md
+AGENTS.md
+MEMORY.md
+politicas-twitch.txt

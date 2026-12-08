@@ -19,38 +19,45 @@ const Twitch = {
         if (clipMatch) return { type: 'clip', id: clipMatch[1] };
 
         // Check for video (VOD) - add 'v' prefix as required by Twitch API
-        const videoMatch = link.match(/twitch\.tv\/videos\/(\d+)/);
+        const videoMatch = link.match(/twitch\.tv\/videos\/(\d+)/i);
         if (videoMatch) return { type: 'video', id: 'v' + videoMatch[1] };
 
         // Check for channel (live stream)
-        const channelMatch = link.match(/twitch\.tv\/([a-zA-Z0-9_]+)(?:\/|$)/);
-        if (channelMatch && !link.includes('/videos/') && !link.includes('/clip/')) {
+        const channelMatch = link.match(/twitch\.tv\/([a-zA-Z0-9_]+)(?:\/|$)/i);
+        if (channelMatch && !/\/videos\//i.test(link) && !/\/clip\//i.test(link)) {
             return { type: 'channel', id: channelMatch[1] };
         }
 
         return null;
     },
 
-    // Gera o URL do iframe para player nativo
+    // Twitch precisa identificar o domínio que hospeda o embed.
+    // `file://` não tem um domínio válido; não inventamos `localhost`, pois
+    // isso não corresponde à origem real da página.
+    getParentHost: function() {
+        if (typeof window === 'undefined' || !window.location) return '';
+        const { protocol, hostname } = window.location;
+        if (!hostname || protocol === 'file:') return '';
+        return hostname.toLowerCase();
+    },
+
+    // Gera o URL oficial do iframe para player nativo
     getNativeIframeUrl: function(data) {
-        // Twitch exige o parâmetro `parent` contendo o domínio que fará o embed.
-        // Em protocolo file: usamos 'localhost' como fallback (útil para testes locais),
-        // mas em produção deve ser o domínio real.
-        const hostname = (typeof window !== 'undefined' && window.location && window.location.hostname) ? window.location.hostname : '';
-        const protocol = (typeof window !== 'undefined' && window.location && window.location.protocol) ? window.location.protocol : '';
-        let parentHost = '';
-        if (hostname) parentHost = hostname;
-        else if (protocol === 'file:') parentHost = 'localhost';
+        const parentHost = this.getParentHost();
+        if (!parentHost || !data || !data.id) return null;
 
-        const parentParam = parentHost ? `&parent=${encodeURIComponent(parentHost)}` : '';
-
+        const params = new URLSearchParams({ parent: parentHost, autoplay: 'false' });
         if (data.type === 'channel') {
-            return `https://player.twitch.tv/?channel=${data.id}${parentParam}&autoplay=true`;
-        } else if (data.type === 'video') {
-            return `https://player.twitch.tv/?video=${data.id}${parentParam}&autoplay=true`;
-        } else if (data.type === 'clip') {
-            // Clips usam endpoint diferente
-            return `https://clips.twitch.tv/embed?clip=${data.id}${parentParam}&autoplay=true`;
+            params.set('channel', data.id);
+            return `https://player.twitch.tv/?${params}`;
+        }
+        if (data.type === 'video') {
+            params.set('video', data.id);
+            return `https://player.twitch.tv/?${params}`;
+        }
+        if (data.type === 'clip') {
+            params.set('clip', data.id);
+            return `https://clips.twitch.tv/embed?${params}`;
         }
         return null;
     },
@@ -59,19 +66,17 @@ const Twitch = {
     getNativeIframeHtml: function(data, screenId) {
         const iframeUrl = this.getNativeIframeUrl(data);
         if (!iframeUrl) return '';
-        // Twitch requer janelas com pelo menos 400x300 pixels. Aqui mantemos
-        // o iframe responsivo (100%/100%) mas garantimos mínimo via estilo e
-        // também colocamos atributos width/height para compatibilidade.
+        // A documentação da Twitch exige um player visível de pelo menos
+        // 400x300 pixels. Os estilos do app mantêm esse tamanho mínimo.
         return `
             <iframe
                 src="${iframeUrl}"
                 width="100%"
                 height="100%"
+                title="Player de vídeo da Twitch"
                 style="min-width:400px;min-height:300px;width:100%;height:100%;border:0;"
-                frameborder="0"
                 allowfullscreen
-                scrolling="no"
-                allow="autoplay; fullscreen">
+                allow="autoplay; fullscreen; encrypted-media; picture-in-picture">
             </iframe>
         `;
     },
