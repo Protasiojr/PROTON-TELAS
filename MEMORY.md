@@ -16,7 +16,7 @@ Aplicação web estática para exibir vídeos em várias telas simultâneas. A i
 - Salvar configurações em JSON, carregá-las de arquivo e persistir configurações no armazenamento local do navegador.
 - Suporte implementado a YouTube, Vimeo, Twitch, Kick e arquivos/vídeos diretos `.mp4`, `.webm` e `.ogg`.
 - Plyr é usado em algumas integrações; YouTube, Twitch e Kick têm caminhos de iframe nativo. O HTML também carrega Video.js, mas o uso efetivo deve ser confirmado antes de alterações futuras.
-- Controle de legendas disponível quando o player e a plataforma permitem; o YouTube usa o controle CC do próprio player.
+- Legendas controladas pelos próprios players; não há botão CC externo na aplicação.
 - Bootstrap e Bootstrap Icons são carregados por CDN.
 - Há `Dockerfile` baseado em Nginx para servir os arquivos estáticos na porta 80.
 
@@ -38,7 +38,7 @@ Atualização feita em 2026-12-08, ainda sem commit no momento desta anotação:
 - A KICK documenta `autoplay`, `muted` e tela cheia no embed. O projeto envia `autoplay=true` e `muted=false`.
 - A documentação não especifica uma API externa nem um breakpoint para os controles de volume. Uma implementação multistream da comunidade observa que o player usa controles compactos abaixo de cerca de 769 px; isso é uma observação prática, não um requisito oficial: [referência](https://github.com/designdelulu/multistream).
 - `css/kick.css` mantém o viewport interno do iframe em 769 × 433 px e o escala para caber na célula. `Kick.fitNativePlayer` recalcula a escala com `ResizeObserver`, preservando a grade de até nove telas e o layout desktop do player, que inclui o alto-falante. Em células pequenas, os controles ficam menores; tela cheia os amplia.
-- Não existe botão de volume no Próton Telas. O usuário ajusta o volume pelos controles nativos da KICK.
+- O botão de som/mudo do Próton Telas alterna o parâmetro documentado `muted` e recarrega o iframe oficial. Ele não fornece volume gradual; se os controles nativos estiverem visíveis, use-os para ajustar o nível.
 - Referências: [guia oficial do embed KICK](https://help.kick.com/pt-BR/articles/8010826-como-fazer-embed-da-sua-livestream-da-kick), [termos de desenvolvedor](https://dev.kick.com/terms-of-service).
 
 ## Barra unificada de volume
@@ -49,7 +49,21 @@ Atualização feita em 2026-12-08:
 - Os controles originais permanecem ativos. A KICK e clips da Twitch não exibem a barra do app porque não há API pública de volume compatível documentada; seus controles nativos continuam disponíveis.
 - O volume é salvo por tela na configuração JSON. O campo é opcional ao carregar, portanto arquivos anteriores assumem 100%.
 - Se as APIs externas não carregarem, os embeds oficiais continuam como fallback e a barra do app não aparece para aquela tela.
+- O botão CC externo da aplicação e a opção `captions` dos controles do Plyr foram removidos. Os controles próprios de YouTube, Twitch e KICK permanecem ativos; o campo antigo `captionsDisabled` é ignorado ao carregar configurações salvas anteriormente.
+- A KICK tem um botão externo de som/mudo que atualiza `muted` no embed oficial; a plataforma não documenta volume gradual via API. O estado `kickMuted` é salvo por tela e opcional ao carregar arquivos anteriores.
 - Referências: [YouTube IFrame API](https://developers.google.com/youtube/iframe_api_reference), [Twitch Embed API](https://dev.twitch.tv/docs/embed/video-and-clips), [Vimeo Player SDK](https://developer.vimeo.com/player/sdk/reference), [embed KICK](https://help.kick.com/pt-BR/articles/8010826-como-fazer-embed-da-sua-livestream-da-kick).
+
+## Grades responsivas
+
+Atualização feita em 2026-12-08:
+
+- As grades 1, 2, 4, 6 e 9 usam trilhas CSS que podem encolher, preservam a proporção dos players e cabem no viewport sem rolagem para YouTube, Vimeo, KICK e arquivos diretos.
+- Em celular, as grades de 4 e 6 mantêm duas colunas; a grade de 9 mantém três colunas com controles compactos.
+- Cards estreitos usam consultas de container para colocar o link e as ações em linhas separadas e reduzir os controles abaixo de 165 px, prevenindo sobreposição entre botões, slider e campo.
+- Quando existe Twitch na grade, todos os cards passam a ter a mesma largura mínima de 416 px, altura mínima de 350 px e área de vídeo uniforme de 400 × 300 px. Twitch continua sujeita ao mínimo oficial visível; se a viewport não comporta todos os cards, a grade precisa rolar ou usar menos telas.
+- Twitch continua sujeita ao mínimo oficial visível de 400 × 300 px. Não comprimir/recortar o embed para simular encaixe.
+- Para 9 telas com Twitch, a barra superior é compactada, o footer é ocultado e as ações dos cards reduzem para 22 px; a grade reserva 330 px por linha e 400 × 300 px por vídeo. Na tela principal observada de 2560 × 1080 px, a grade cabe quando o navegador está maximizado; resoluções menores podem exigir menos telas para cumprir o mínimo da Twitch.
+- A alteração de layout está em `css/styles.css`; `README.md` descreve a exceção da Twitch.
 ## Como executar
 
 O README recomenda servir a pasta localmente, por exemplo:
@@ -138,12 +152,23 @@ Os commits abaixo estão no histórico Git disponível. Os títulos são mantido
 - O estado transitório `kickMuted` não é mais salvo; configurações antigas podem conter o campo e seguem carregando, mas ele é ignorado.
 - `Kick.fitNativePlayer` e `css/kick.css` usam um viewport 769 × 433 px com escala responsiva medida por `ResizeObserver`; o layout do grid de até nove telas é preservado e a tela cheia pode expandir o iframe. `README.md` descreve o controle reduzido em células pequenas; `index.html` atualiza as chaves de cache.
 
+### 2026-12-08 — atalho de som KICK
+
+- Foi adicionado um controle externo de som/mudo para canais KICK. Ele usa o parâmetro documentado `muted` no player oficial e recarrega o iframe ao alternar; não é um slider de volume gradual.
+- O estado `kickMuted` é opcional nos JSONs e salvo por tela. O controle fica fora do iframe e não cobre nem substitui o player oficial.
+- O container `proton_telas` foi reconstruído para `localhost:5500`; a versão anterior foi preservada como `proton_telas_before_kick_audio_control`.
+
 ### 2026-12-08 — build Docker
 
 - A imagem `proton-telas:latest` foi construída para `linux/amd64` com Docker Desktop.
 - `AGENTS.md`, `MEMORY.md` e `politicas-twitch.txt` foram adicionados a `.dockerignore` para não serem copiados para o diretório público do Nginx.
 - A imagem `proton-telas:latest` foi reconstruída após o ajuste de escala do player KICK e o container `proton_telas` foi atualizado em `localhost:5500`. O container imediatamente anterior foi preservado como `proton_telas_before_kick_scale`.
 - Build seguinte adicionou a barra unificada de volume para YouTube, Twitch (canais/VODs), Vimeo e vídeos diretos; o container foi atualizado novamente e a versão anterior preservada como `proton_telas_before_unified_volume`.
+- O botão CC da aplicação e sua lógica de alternância foram removidos em favor dos controles nativos de cada player; posteriormente, o controle de legendas do Plyr também saiu da interface da aplicação. A imagem foi reconstruída e o container atualizado; versões anteriores preservadas como `proton_telas_before_remove_cc`, `proton_telas_before_remove_plyr_cc` e `proton_telas_before_remove_plyr_cc_v2`.
+- As grades responsivas foram publicadas na imagem `proton-telas:latest`; o container anterior foi preservado como `proton_telas_before_responsive_grids` e o novo `proton_telas` responde em `localhost:5500`.
+- Controles e campos dos cards estreitos foram refluídos para impedir sobreposição; a imagem foi reconstruída e o container anterior preservado como `proton_telas_before_card_controls_fit`.
+- Quando há Twitch, todos os cards passaram a compartilhar a mesma área de vídeo 400 × 300 px e dimensões mínimas; a exceção de rolagem permanece somente quando a viewport não comporta as dimensões oficiais. Build servido em `localhost:5500`, container anterior preservado como `proton_telas_before_twitch_uniform_cards`.
+- Para a configuração de nove Twitch de `proton_telas_config_1796764862790.json`, a barra superior/footer e controles dos cards foram compactados para caber em 2560 × 1080 px mantendo os embeds 400 × 300 px. O container atualizado serve em `localhost:5500`; versão anterior preservada como `proton_telas_before_twitch_9_fit`.
 
 ## Cuidados para futuras alterações
 

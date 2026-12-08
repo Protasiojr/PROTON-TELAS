@@ -19,14 +19,14 @@ const Kick = {
     },
 
     // Gera o URL do iframe para player nativo
-    getNativeIframeUrl: function(channelId) {
-        const params = new URLSearchParams({ autoplay: 'true', muted: 'false' });
+    getNativeIframeUrl: function(channelId, muted = false) {
+        const params = new URLSearchParams({ autoplay: 'true', muted: String(muted) });
         return `https://player.kick.com/${encodeURIComponent(channelId)}?${params}`;
     },
 
     // Gera o HTML do iframe para player nativo
-    getNativeIframeHtml: function(channelId, screenId) {
-        const iframeUrl = this.getNativeIframeUrl(channelId);
+    getNativeIframeHtml: function(channelId, screenId, muted = false) {
+        const iframeUrl = this.getNativeIframeUrl(channelId, muted);
         return `
             <div class="kick-player-viewport">
                 <iframe

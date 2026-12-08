@@ -29,9 +29,10 @@ Plataformas suportadas
 
 Notas
 
-- Twitch exige o parâmetro `parent` com o domínio atual e um player visível de pelo menos 400 × 300 px. Abra a aplicação por `localhost` em desenvolvimento ou por HTTPS em produção. A abertura direta de `index.html` (`file://`) não permite Twitch. Se a grade não tiver espaço, ela expande e permite rolagem para manter o tamanho mínimo do player.
-- O volume da KICK é controlado pelo próprio player. O iframe mantém o layout desktop do player (que mostra o alto-falante) e é reduzido para caber nas células, inclusive na grade de nove telas. Em células muito pequenas, o botão também fica reduzido; use tela cheia para ampliar os controles.
+- As grades 1, 2, 4, 6 e 9 se ajustam à área disponível sem rolagem para YouTube, Vimeo, KICK e vídeos diretos. Twitch exige um player visível de pelo menos 400 × 300 px; em telas menores com vários embeds, pode ser necessário rolar ou reduzir a quantidade de players para cumprir esse requisito. Use `localhost` em desenvolvimento ou HTTPS em produção; `file://` não atende ao parâmetro `parent` da Twitch.
+- A KICK mantém o player oficial. O botão de alto-falante do app alterna entre som e mudo pelo parâmetro oficial `muted`; essa ação recarrega o player. Ajuste gradual só é possível pelo controle nativo da KICK quando estiver visível, inclusive em tela cheia.
 - A barra única de volume do Próton Telas controla YouTube, canais e VODs da Twitch, Vimeo e vídeos diretos. Os controles próprios dos players continuam disponíveis. KICK e clips da Twitch usam o volume nativo porque não oferecem uma API pública de volume compatível; os volumes ajustados na aplicação são salvos por tela e aceitos em configurações JSON antigas.
+- Nos embeds de plataforma, use os controles próprios para legendas; o Próton Telas não adiciona botão CC na barra da aplicação.
 - Os ícones e favicon estão em `assets/`.
 
 Arquivos principais

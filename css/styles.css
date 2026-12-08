@@ -21,6 +21,7 @@ body {
     background-color: var(--background-color);
     color: var(--text-color);
     height: 100vh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -92,10 +93,6 @@ body {
     transition: all 0.3s ease;
 }
 
-.screen-card.captions-disabled .plyr__control[data-plyr="captions"] {
-    display: none !important;
-}
-
 .btn-icon:hover {
     background-color: #0284c7;
     transform: scale(1.05);
@@ -113,6 +110,8 @@ body {
 /* Main Content */
 .main-content {
     flex: 1;
+    min-width: 0;
+    min-height: 0;
     padding: 0.5rem;
     overflow: hidden;
     display: flex;
@@ -123,7 +122,9 @@ body {
 .screens-grid {
     display: grid;
     gap: 0.5rem;
+    width: 100%;
     height: 100%;
+    min-width: 0;
     min-height: 0;
     overflow: hidden;
 }
@@ -134,23 +135,23 @@ body {
 }
 
 .screens-grid.screens-2 {
-    grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
 }
 
 .screens-grid.screens-4 {
-    grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
 }
 
 .screens-grid.screens-6 {
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(2, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
 }
 
 .screens-grid.screens-9 {
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
 }
 
 /* Card de Tela */
@@ -163,6 +164,9 @@ body {
     display: flex;
     flex-direction: column;
     min-height: 0;
+    min-width: 0;
+    container-name: screen-card;
+    container-type: inline-size;
 }
 
 .screen-card:hover {
@@ -188,31 +192,32 @@ body {
 }
 
 .screen-body {
-    padding: 0.5rem;
+    padding: 0.35rem;
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
+    min-width: 0;
     overflow: hidden;
 }
 
 /* Container do Vídeo */
 .video-container {
     width: 100%;
-    flex: 1;
+    min-width: 0;
+    flex: 1 1 0%;
     background-color: #000;
     border-radius: 6px;
     overflow: hidden;
     position: relative;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.3rem;
     min-height: 0;
-    height: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
 }
 
 .video-container::before {
-    content: '';
-    display: block;
-    padding-top: 56.25%; /* 16:9 aspect ratio */
+    content: none;
 }
 
 .video-container iframe,
@@ -324,12 +329,16 @@ body {
 .link-input-group {
     display: flex;
     gap: 0.25rem;
-    margin-bottom: 0.25rem;
+    margin-bottom: 0;
     flex-shrink: 0;
+    min-width: 0;
+    align-items: center;
 }
 
 .link-input {
     flex: 1;
+    width: 100%;
+    min-width: 0;
     background-color: var(--input-bg);
     border: 1px solid var(--border-color);
     border-radius: 6px;
@@ -356,6 +365,7 @@ body {
     align-items: center;
     gap: 0.25rem;
     flex-shrink: 0;
+    min-width: 0;
 }
 
 .unified-volume {
@@ -409,12 +419,12 @@ body {
     transform: none;
 }
 
-.btn-caption-toggle.active {
-    background-color: #475569;
+.btn-kick-mute[hidden] {
+    display: none !important;
 }
 
-.btn-caption-toggle[hidden] {
-    display: none !important;
+.btn-kick-mute.active {
+    background-color: #475569;
 }
 
 .btn-eye {
@@ -464,28 +474,20 @@ body {
         grid-template-columns: repeat(2, 1fr);
         grid-template-rows: repeat(3, 1fr);
     }
-    .screens-grid.screens-9 {
-        grid-template-columns: repeat(2, 1fr);
-        grid-template-rows: repeat(5, 1fr);
-    }
 }
 
 @media (max-width: 768px) {
     .screens-grid.screens-2 {
-        grid-template-columns: 1fr;
-        grid-template-rows: repeat(2, 1fr);
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: repeat(2, minmax(0, 1fr));
     }
     .screens-grid.screens-4 {
-        grid-template-columns: 1fr;
-        grid-template-rows: repeat(4, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(2, minmax(0, 1fr));
     }
     .screens-grid.screens-6 {
-        grid-template-columns: 1fr;
-        grid-template-rows: repeat(6, 1fr);
-    }
-    .screens-grid.screens-9 {
-        grid-template-columns: 1fr;
-        grid-template-rows: repeat(9, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(3, minmax(0, 1fr));
     }
     
     .navbar-brand span {
@@ -494,6 +496,103 @@ body {
     
     .footer-text {
         font-size: 0.7rem;
+    }
+}
+
+@media (max-width: 520px) {
+    .screens-grid {
+        gap: 0.2rem;
+    }
+
+    .main-content {
+        padding: 0.2rem;
+    }
+
+    .screen-body {
+        padding: 0.2rem;
+    }
+
+}
+
+/* Em cards estreitos, separa o campo de link da faixa de ações para impedir
+   que os botões ou o controle de volume invadam o campo e o botão de olho. */
+@container screen-card (max-width: 280px) {
+    .link-input-group {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 26px;
+        grid-template-rows: 26px auto;
+        gap: 3px;
+    }
+
+    .link-input {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        height: 26px;
+        padding: 0.15rem 0.3rem;
+        font-size: 0.7rem;
+    }
+
+    .control-buttons {
+        grid-column: 1;
+        grid-row: 2;
+        flex-wrap: wrap;
+        gap: 2px;
+    }
+
+    .btn-control {
+        min-width: 22px;
+        min-height: 24px;
+        padding: 0.15rem 0.28rem;
+        font-size: 0.68rem;
+    }
+
+    .link-input-group > .platform-icon {
+        display: none;
+    }
+
+    .btn-eye {
+        grid-column: 2;
+        grid-row: 2;
+        width: 26px;
+        height: 26px;
+        align-self: start;
+    }
+
+    .unified-volume {
+        min-width: 0;
+        gap: 2px;
+        font-size: 0.68rem;
+    }
+
+    .volume-slider {
+        width: clamp(30px, 16cqw, 52px);
+    }
+}
+
+@container screen-card (max-width: 165px) {
+    .link-input-group {
+        grid-template-columns: minmax(0, 1fr) 22px;
+        grid-template-rows: 23px auto;
+    }
+
+    .link-input {
+        height: 23px;
+        font-size: 0.62rem;
+    }
+
+    .btn-control {
+        min-width: 19px;
+        min-height: 22px;
+        padding: 0.1rem 0.2rem;
+    }
+
+    .btn-eye {
+        width: 22px;
+        height: 22px;
+    }
+
+    .volume-slider {
+        width: 30px;
     }
 }
 

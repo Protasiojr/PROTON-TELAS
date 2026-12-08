@@ -1,33 +1,117 @@
-/* Twitch requer um player com pelo menos 400 x 300 px. Quando a grade fica
-   menor que isso, a própria grade passa a permitir rolagem em vez de cortar
-   ou reduzir o iframe abaixo do mínimo. */
-
+/* Twitch exige janela visível de ao menos 400 × 300 px. Quando há Twitch na
+   grade, todos os cards usam o mesmo tamanho para manter o mosaico alinhado. */
 .screens-grid:has(iframe[src*="twitch.tv"]) {
-   overflow: auto;
-   align-content: start;
+    overflow: auto;
+    align-content: start;
+    grid-template-rows: none;
+    grid-auto-rows: minmax(350px, 1fr);
 }
 
-.screen-card:has(iframe[src*="twitch.tv"]) {
-   min-width: 416px;
-   min-height: 440px;
+.screens-grid.screens-1:has(iframe[src*="twitch.tv"]) {
+    grid-template-columns: minmax(416px, 1fr);
 }
 
-.video-container:has(iframe[src*="twitch.tv"]) {
-   min-width: 400px;
-   min-height: 300px;
-   height: 300px;
-   flex: 0 0 300px;
+.screens-grid.screens-2:has(iframe[src*="twitch.tv"]) {
+    grid-template-columns: repeat(2, minmax(416px, 1fr));
 }
 
-/* Ensure Twitch player iframes respect minimum 400x300 size required by Twitch */
+.screens-grid.screens-4:has(iframe[src*="twitch.tv"]) {
+    grid-template-columns: repeat(2, minmax(416px, 1fr));
+}
+
+.screens-grid.screens-6:has(iframe[src*="twitch.tv"]) {
+    grid-template-columns: repeat(3, minmax(416px, 1fr));
+}
+
+.screens-grid.screens-9:has(iframe[src*="twitch.tv"]) {
+    grid-template-columns: repeat(3, minmax(416px, 1fr));
+}
+
+/* Nove Twitch em monitores altos: reserva 300 px ao player e reduz a barra
+   global e as ações para a grade caber sem rolagem quando a viewport comporta. */
+.screens-grid.screens-9:has(iframe[src*="twitch.tv"]) {
+    grid-auto-rows: minmax(330px, 1fr);
+    gap: 4px;
+}
+
+body:has(.screens-grid.screens-9 iframe[src*="twitch.tv"]) .navbar {
+    min-height: 36px;
+    padding: 3px 8px;
+}
+
+body:has(.screens-grid.screens-9 iframe[src*="twitch.tv"]) .navbar-brand,
+body:has(.screens-grid.screens-9 iframe[src*="twitch.tv"]) .footer {
+    display: none !important;
+}
+
+body:has(.screens-grid.screens-9 iframe[src*="twitch.tv"]) .navbar .btn-icon {
+    width: 30px;
+    height: 30px;
+}
+
+body:has(.screens-grid.screens-9 iframe[src*="twitch.tv"]) .main-content {
+    padding: 3px;
+}
+
+/* Uniformiza o tamanho dos cards, inclusive dos players de outras plataformas
+   que estejam na mesma grade da Twitch. */
+.screens-grid:has(iframe[src*="twitch.tv"]) .screen-card {
+    min-width: 416px;
+    min-height: 350px;
+}
+
+.screens-grid.screens-9:has(iframe[src*="twitch.tv"]) .screen-card {
+    min-height: 330px;
+}
+
+.screens-grid:has(iframe[src*="twitch.tv"]) .video-container {
+    min-width: 400px;
+    min-height: 300px;
+    height: 300px;
+    flex: 0 0 300px;
+}
+
+.screens-grid.screens-9:has(iframe[src*="twitch.tv"]) .screen-body {
+    padding: 2px;
+}
+
+.screens-grid.screens-9:has(iframe[src*="twitch.tv"]) .video-container {
+    margin-bottom: 2px;
+}
+
+.screens-grid.screens-9:has(iframe[src*="twitch.tv"]) .link-input-group {
+    gap: 2px;
+    margin: 0;
+}
+
+.screens-grid.screens-9:has(iframe[src*="twitch.tv"]) .link-input,
+.screens-grid.screens-9:has(iframe[src*="twitch.tv"]) .btn-control {
+    height: 22px;
+    min-height: 22px;
+    padding: 1px 5px;
+    font-size: 0.68rem;
+}
+
+.screens-grid.screens-9:has(iframe[src*="twitch.tv"]) .btn-eye {
+    width: 22px;
+    height: 22px;
+}
+
+.screens-grid.screens-9:has(iframe[src*="twitch.tv"]) .link-input-group > .platform-icon,
+.screens-grid.screens-9:has(iframe[src*="twitch.tv"]) .link-input-group > .platform-icon img {
+    width: 22px;
+    height: 22px;
+}
+
 iframe[src*="player.twitch.tv"],
 iframe[src*="clips.twitch.tv"],
 .video-container iframe[src*="twitch.tv"] {
-   min-width: 400px;
-   min-height: 300px;
-   width: 100%;
-   height: 100%;
+    min-width: 400px;
+    min-height: 300px;
+    width: 100%;
+    height: 100%;
 }
+
 .video-container .twitch-player-host {
     position: absolute;
     inset: 0;
@@ -44,4 +128,24 @@ iframe[src*="clips.twitch.tv"],
     min-width: 400px;
     min-height: 300px;
     border: 0;
+}
+
+@media (max-width: 992px) {
+    .screens-grid.screens-6:has(iframe[src*="twitch.tv"]) {
+        grid-template-columns: repeat(2, minmax(416px, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .screens-grid.screens-2:has(iframe[src*="twitch.tv"]) {
+        grid-template-columns: minmax(416px, 1fr);
+    }
+
+    .screens-grid.screens-6:has(iframe[src*="twitch.tv"]) {
+        grid-template-columns: repeat(2, minmax(416px, 1fr));
+    }
+
+    .screens-grid.screens-9:has(iframe[src*="twitch.tv"]) {
+        grid-template-columns: repeat(2, minmax(416px, 1fr));
+    }
 }
