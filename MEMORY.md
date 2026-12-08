@@ -169,6 +169,8 @@ Os commits abaixo estão no histórico Git disponível. Os títulos são mantido
 - Controles e campos dos cards estreitos foram refluídos para impedir sobreposição; a imagem foi reconstruída e o container anterior preservado como `proton_telas_before_card_controls_fit`.
 - Quando há Twitch, todos os cards passaram a compartilhar a mesma área de vídeo 400 × 300 px e dimensões mínimas; a exceção de rolagem permanece somente quando a viewport não comporta as dimensões oficiais. Build servido em `localhost:5500`, container anterior preservado como `proton_telas_before_twitch_uniform_cards`.
 - Para a configuração de nove Twitch de `proton_telas_config_1796764862790.json`, a barra superior/footer e controles dos cards foram compactados para caber em 2560 × 1080 px mantendo os embeds 400 × 300 px. O container atualizado serve em `localhost:5500`; versão anterior preservada como `proton_telas_before_twitch_9_fit`.
+- Os containers de vídeo Twitch agora acompanham o espaço flexível do card e preservam a proporção 16:9, com mínimo de 400 × 300 px; o mosaico de nove reserva ao menos 533 × 300 px para cada área de embed. Isso remove a altura fixa de 300 px que deixava espaço vazio em cards maiores. Cache atualizado para `20261208-twitch-responsive-iframe`.
+- Build solicitado em 2026-12-08: imagem Docker `proton-telas:latest` reconstruída e container `proton_telas` atualizado em `localhost:5500`; container anterior preservado como `proton_telas_before_final_build`.
 
 ## Cuidados para futuras alterações
 

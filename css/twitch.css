@@ -67,8 +67,9 @@ body:has(.screens-grid.screens-9 iframe[src*="twitch.tv"]) .main-content {
 .screens-grid:has(iframe[src*="twitch.tv"]) .video-container {
     min-width: 400px;
     min-height: 300px;
-    height: 300px;
-    flex: 0 0 300px;
+    height: auto;
+    flex: 1 1 0;
+    aspect-ratio: 16 / 9;
 }
 
 .screens-grid.screens-9:has(iframe[src*="twitch.tv"]) .screen-body {
@@ -147,5 +148,52 @@ iframe[src*="clips.twitch.tv"],
 
     .screens-grid.screens-9:has(iframe[src*="twitch.tv"]) {
         grid-template-columns: repeat(2, minmax(416px, 1fr));
+    }
+}
+
+/* Nine-player mosaic: each player area uses the same 16:9 ratio as the iframe,
+   with at least 533 × 300 px, so the frame fills its card without letterbox
+   space created by the card itself. Column count follows the available width. */
+.screens-grid.screens-9:has(iframe[src*="twitch.tv"]) {
+    grid-template-columns: repeat(3, 558px);
+    grid-auto-rows: minmax(340px, 1fr);
+    justify-content: space-evenly;
+}
+
+.screens-grid.screens-9:has(iframe[src*="twitch.tv"]) .screen-card {
+    min-width: 558px;
+    min-height: 340px;
+}
+
+.screens-grid.screens-9:has(iframe[src*="twitch.tv"]) .video-container {
+    width: 100%;
+    min-width: 533px;
+    min-height: 300px;
+    height: auto;
+    flex: 1 1 0;
+    aspect-ratio: 16 / 9;
+}
+
+@media (min-width: 2250px) {
+    .screens-grid.screens-9:has(iframe[src*="twitch.tv"]) {
+        grid-template-columns: repeat(4, 558px);
+    }
+
+    .screens-grid.screens-9:has(iframe[src*="twitch.tv"]) .screen-card:last-child {
+        grid-column: 2 / span 2;
+        width: 558px;
+        justify-self: center;
+    }
+}
+
+@media (max-width: 1687px) {
+    .screens-grid.screens-9:has(iframe[src*="twitch.tv"]) {
+        grid-template-columns: repeat(2, 558px);
+    }
+}
+
+@media (max-width: 1123px) {
+    .screens-grid.screens-9:has(iframe[src*="twitch.tv"]) {
+        grid-template-columns: 558px;
     }
 }
