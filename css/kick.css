@@ -1,27 +1,31 @@
-/* Kick specific styles.
-   Keep the official player's built-in controls inside the visible iframe. */
-
-.screens-grid:has(iframe[src*="player.kick.com"]) {
-    overflow: auto;
-    align-content: start;
+/* Mantém o layout desktop da KICK (onde o player oferece o alto-falante),
+   reduzindo o iframe visualmente para caber em cada célula da grade. */
+.kick-player-viewport {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    z-index: 2;
 }
 
-.screen-card:has(iframe[src*="player.kick.com"]) {
-    min-width: 336px;
-    min-height: 380px;
+.kick-player-frame {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 769px;
+    height: 433px;
+    border: 0;
+    transform: scale(var(--kick-player-scale, 1));
+    transform-origin: top left;
 }
 
-.video-container:has(iframe[src*="player.kick.com"]) {
-    min-width: 320px;
-    min-height: 240px;
-    height: 240px;
-    flex: 0 0 240px;
+.video-container .kick-player-frame {
+    width: 769px;
+    height: 433px;
+    min-width: 769px;
+    min-height: 433px;
 }
 
-iframe[src*="player.kick.com"],
-.video-container iframe[src*="kick.com"] {
-    width: 100%;
-    height: 100%;
-    min-width: 320px;
-    min-height: 240px;
+.kick-player-frame:fullscreen {
+    width: 100vw;
+    height: 100vh;
+    transform: none;
 }

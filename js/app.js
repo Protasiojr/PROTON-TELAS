@@ -11,6 +11,8 @@ const AppState = {
     isLocked: false,
     defaultScreens: 4,
     plyrInstances: {}, // Armazena instâncias do Plyr
+    volumeControllers: {},
+    renderTokens: {},
     isPlaying: {},
     isLocalProtocol: window.location.protocol === 'file:',
     barsHidden: false
@@ -82,7 +84,7 @@ function generateScreens(count) {
             activeLink: '',
             visible: true,
             captionsDisabled: false,
-            kickMuted: false
+            volume: 1
         };
         AppState.screens.push(screenData);
         container.appendChild(createScreenCard(screenData));
@@ -93,6 +95,7 @@ function generateScreens(count) {
 
 // Função para destruir todos os players
 function destroyAllPlayers() {
+    Object.keys(AppState.volumeControllers).forEach(clearVolumeController);
     for (const screenId in AppState.plyrInstances) {
         try {
             if (AppState.plyrInstances[screenId]) {
@@ -148,7 +151,6 @@ function updatePlatformIcon(screenId, link) {
 
     // Limpar conteúdo atual
     placeholder.innerHTML = '';
-    updateKickVolumeButton(screenId, link);
 
     if (!link) return;
 
@@ -166,28 +168,6 @@ function updatePlatformIcon(screenId, link) {
         placeholder.innerHTML = `<img src="../assets/kick.svg" alt="Kick" title="Kick" class="platform-icon">`;
         placeholder.setAttribute('title', 'Kick');
     }
-}
-
-function updateKickVolumeButton(screenId, link) {
-    const screen = AppState.screens.find(item => item.id === screenId);
-    const button = document.querySelector(`.btn-kick-volume[data-screen-id="${screenId}"]`);
-    if (!screen || !button) return;
-
-    const isKickLink = Boolean(link && Kick.isValidUrl(link));
-    const activeKickLink = Boolean(screen.activeLink && Kick.isValidUrl(screen.activeLink) && screen.activeLink === link.trim());
-    const muted = screen.kickMuted === true;
-
-    button.hidden = !isKickLink;
-    button.disabled = !activeKickLink;
-    button.title = !activeKickLink
-        ? 'Aplique primeiro este link da KICK'
-        : muted
-            ? 'Ativar som da KICK (recarrega o player)'
-            : 'Silenciar KICK (recarrega o player)';
-    button.setAttribute('aria-label', button.title);
-    button.setAttribute('aria-pressed', String(muted));
-    button.querySelector('i').className = muted ? 'bi bi-volume-mute-fill' : 'bi bi-volume-up-fill';
-    button.classList.toggle('active', muted);
 }
 
 function createScreenCard(screenData) {
@@ -214,9 +194,10 @@ function createScreenCard(screenData) {
                     <button class="btn-control btn-caption-toggle" data-action="captions" data-screen-id="${screenData.id}" title="Aplique um vídeo compatível para controlar legendas" aria-label="Aplique um vídeo compatível para controlar legendas" aria-pressed="false" disabled>
                         <i class="bi bi-badge-cc"></i>
                     </button>
-                    <button class="btn-control btn-kick-volume" data-action="kick-volume" data-screen-id="${screenData.id}" title="Controle de som da KICK" aria-label="Controle de som da KICK" aria-pressed="false" hidden>
-                        <i class="bi bi-volume-up-fill"></i>
-                    </button>
+                    <label class="unified-volume" id="volumeControl-${screenData.id}" hidden>
+                        <i class="bi bi-volume-up-fill" aria-hidden="true"></i>
+                        <input class="volume-slider" type="range" min="0" max="100" step="1" value="100" data-screen-id="${screenData.id}" aria-label="Volume da Tela ${screenData.id}" title="Volume da Tela ${screenData.id}">
+                    </label>
                 </div>
                 <input type="text" 
                        class="link-input" 
@@ -282,6 +263,7 @@ function setupEventListeners() {
 
     // Event delegation para inputs de link
     document.getElementById('screensContainer').addEventListener('input', handleLinkInput);
+    document.getElementById('screensContainer').addEventListener('input', handleVolumeInput);
 
     // Tecla ESC: quando barras estiverem ocultas, restaurar (retornar)
     document.addEventListener('keydown', (e) => {
@@ -304,29 +286,11 @@ function handleScreenButtonClick(e) {
         toggleVideoVisibility(screenId);
     } else if (action === 'captions') {
         toggleScreenCaptions(screenId);
-    } else if (action === 'kick-volume') {
-        toggleKickMute(screenId);
     } else if (action === 'refresh') {
         refreshVideo(screenId);
     } else if (action === 'apply') {
         applyVideo(screenId);
     }
-}
-
-function toggleKickMute(screenId) {
-    const screen = AppState.screens.find(item => item.id === screenId);
-    if (!screen || !Kick.isValidUrl(screen.activeLink || '')) return;
-
-    const channelId = Kick.extractChannelId(screen.activeLink);
-    const container = document.getElementById(`videoContainer-${screenId}`);
-    const iframe = container?.querySelector('iframe[src*="player.kick.com"]');
-    if (!channelId || !iframe) return;
-
-    // O embed oficial não oferece controle de volume por API; a KICK documenta
-    // o parâmetro `muted`, então a alternância atualiza/recarrega o iframe.
-    screen.kickMuted = !screen.kickMuted;
-    iframe.src = Kick.getNativeIframeUrl(channelId, screen.kickMuted);
-    updateKickVolumeButton(screenId, screen.activeLink);
 }
 
 function toggleScreenCaptions(screenId) {
@@ -396,6 +360,52 @@ function handleLinkInput(e) {
     }
 }
 
+function clearVolumeController(screenId) {
+    const controller = AppState.volumeControllers[screenId];
+    if (controller?.destroy) {
+        try { controller.destroy(); } catch (error) { console.warn('Erro ao fechar controle de volume:', error); }
+    }
+    delete AppState.volumeControllers[screenId];
+    const control = document.getElementById(`volumeControl-${screenId}`);
+    if (control) control.hidden = true;
+}
+
+function registerVolumeController(screenId, controller, renderToken) {
+    if (AppState.renderTokens[screenId] !== renderToken || !document.getElementById(`videoContainer-${screenId}`)) {
+        controller.destroy?.();
+        return;
+    }
+    AppState.volumeControllers[screenId] = controller;
+    const screen = AppState.screens.find(item => item.id === screenId);
+    const slider = document.querySelector(`.volume-slider[data-screen-id="${screenId}"]`);
+    const control = document.getElementById(`volumeControl-${screenId}`);
+    if (!screen || !slider || !control) return;
+
+    const volume = Number.isFinite(screen.volume) ? screen.volume : 1;
+    try { controller.setVolume(volume, false); } catch (error) { console.warn('Não foi possível definir o volume inicial:', error); }
+    slider.value = String(Math.round(volume * 100));
+    slider.title = `Volume da Tela ${screenId}: ${slider.value}%`;
+    control.hidden = false;
+}
+
+function handleVolumeInput(e) {
+    if (!e.target.matches('.volume-slider')) return;
+    const screenId = Number(e.target.dataset.screenId);
+    const screen = AppState.screens.find(item => item.id === screenId);
+    const controller = AppState.volumeControllers[screenId];
+    if (!screen || !controller) return;
+
+    const volume = Number(e.target.value) / 100;
+    screen.volume = volume;
+    e.target.title = `Volume da Tela ${screenId}: ${e.target.value}%`;
+    try {
+        controller.setVolume(volume, true);
+    } catch (error) {
+        console.error('Não foi possível ajustar o volume:', error);
+        showNotification('Este player não permitiu alterar o volume.', 'error');
+    }
+}
+
 // ==========================================
 // CONTROLES DE VÍDEO
 // ==========================================
@@ -430,6 +440,9 @@ function renderVideo(screenId, link) {
     const container = document.getElementById(`videoContainer-${screenId}`);
     const screen = AppState.screens.find(item => item.id === screenId);
     if (screen) screen.activeLink = link;
+    const renderToken = (AppState.renderTokens[screenId] || 0) + 1;
+    AppState.renderTokens[screenId] = renderToken;
+    clearVolumeController(screenId);
 
     // Destruir instância anterior se existir
     if (AppState.plyrInstances[screenId]) {
@@ -443,14 +456,6 @@ function renderVideo(screenId, link) {
 
     container.innerHTML = '';
 
-    // Fallback: Se Plyr não estiver definido, usar método nativo
-    if (typeof Plyr === 'undefined') {
-        console.warn('Plyr não carregado. Usando fallback nativo.');
-        renderNativeVideo(container, link, screenId);
-        updateCaptionButton(screenId);
-        return;
-    }
-
     // Identificar tipo de vídeo e extrair ID usando os módulos
     const youtubeId = YouTube.extractVideoId(link);
     const vimeoId = Vimeo.extractVideoId(link);
@@ -458,15 +463,20 @@ function renderVideo(screenId, link) {
     const kickId = Kick.extractChannelId(link);
 
     if (youtubeId) {
-        container.innerHTML = YouTube.getNativeIframeHtml(youtubeId, screenId);
+        container.innerHTML = YouTube.getPlayerHostHtml(screenId);
+        createYouTubePlayer(screenId, youtubeId, renderToken);
     } else if (vimeoId) {
-        container.innerHTML = Vimeo.getPlyrContainerHtml(vimeoId, screenId);
-        initializePlyr(screenId, `#player-${screenId}`);
+        if (typeof Plyr !== 'undefined') {
+            container.innerHTML = Vimeo.getPlyrContainerHtml(vimeoId, screenId);
+            initializePlyr(screenId, `#player-${screenId}`, renderToken);
+        } else {
+            container.innerHTML = Vimeo.getNativeIframeHtml(vimeoId, screenId);
+        }
     } else if (twitchData) {
-        renderTwitchEmbed(container, twitchData, screenId);
+        renderTwitchEmbed(container, twitchData, screenId, renderToken);
     } else if (kickId) {
-        const screen = AppState.screens.find(item => item.id === screenId);
-        container.innerHTML = Kick.getNativeIframeHtml(kickId, screenId, screen?.kickMuted === true);
+        container.innerHTML = Kick.getNativeIframeHtml(kickId, screenId);
+        Kick.fitNativePlayer(container);
     } else {
         // Vídeo local ou direto
         if (link.match(/\.(mp4|webm|ogg)$/i) || link.startsWith('blob:')) {
@@ -475,7 +485,11 @@ function renderVideo(screenId, link) {
                     <source src="${link}" type="video/mp4" />
                 </video>
             `;
-            initializePlyr(screenId, `#player-${screenId}`);
+            if (typeof Plyr !== 'undefined') {
+                initializePlyr(screenId, `#player-${screenId}`, renderToken);
+            } else {
+                registerNativeMediaVolume(screenId, renderToken);
+            }
         } else {
             console.warn('Tipo de vídeo não reconhecido, tentando iframe genérico');
             renderNativeVideo(container, link, screenId);
@@ -485,7 +499,7 @@ function renderVideo(screenId, link) {
     updateCaptionButton(screenId);
 }
 
-function renderTwitchEmbed(container, twitchData, screenId) {
+function renderTwitchEmbed(container, twitchData, screenId, renderToken) {
     const parentHost = Twitch.getParentHost();
     if (!parentHost) {
         container.innerHTML = `
@@ -497,7 +511,58 @@ function renderTwitchEmbed(container, twitchData, screenId) {
         return;
     }
 
-    container.innerHTML = Twitch.getNativeIframeHtml(twitchData, screenId);
+    if (twitchData.type === 'clip') {
+        container.innerHTML = Twitch.getNativeIframeHtml(twitchData, screenId);
+        return;
+    }
+    container.innerHTML = Twitch.getPlayerHostHtml(screenId);
+    createTwitchPlayer(screenId, twitchData, renderToken);
+}
+
+async function createYouTubePlayer(screenId, videoId, renderToken) {
+    try {
+        const player = await YouTube.createPlayer(screenId, videoId);
+        registerVolumeController(screenId, {
+            getVolume: () => player.getVolume() / 100,
+            setVolume: (volume, userAction) => {
+                player.setVolume(Math.round(volume * 100));
+                if (userAction) volume > 0 ? player.unMute() : player.mute();
+            },
+            destroy: () => player.destroy()
+        }, renderToken);
+    } catch (error) {
+        if (AppState.renderTokens[screenId] !== renderToken) return;
+        console.warn('API do YouTube indisponível; mantendo embed nativo:', error);
+        const container = document.getElementById(`videoContainer-${screenId}`);
+        if (container) container.innerHTML = YouTube.getNativeIframeHtml(videoId, screenId);
+    }
+}
+
+async function createTwitchPlayer(screenId, twitchData, renderToken) {
+    try {
+        const player = await Twitch.createPlayer(screenId, twitchData);
+        registerVolumeController(screenId, {
+            getVolume: () => player.getVolume(),
+            setVolume: volume => player.setVolume(volume)
+        }, renderToken);
+    } catch (error) {
+        if (AppState.renderTokens[screenId] !== renderToken) return;
+        console.warn('API da Twitch indisponível; mantendo embed nativo:', error);
+        const container = document.getElementById(`videoContainer-${screenId}`);
+        if (container) container.innerHTML = Twitch.getNativeIframeHtml(twitchData, screenId);
+    }
+}
+
+function registerNativeMediaVolume(screenId, renderToken = AppState.renderTokens[screenId]) {
+    const media = document.querySelector(`#videoContainer-${screenId} video`);
+    if (!media) return;
+    registerVolumeController(screenId, {
+        getVolume: () => media.volume,
+        setVolume: volume => {
+            media.volume = volume;
+            media.muted = volume === 0;
+        }
+    }, renderToken);
 }
 
 // Fallback para player nativo (sem Plyr ou em caso de erro)
@@ -512,10 +577,10 @@ function renderNativeVideo(container, link, screenId) {
     } else if (vimeoId) {
         container.innerHTML = Vimeo.getNativeIframeHtml(vimeoId, screenId);
     } else if (twitchData) {
-        renderTwitchEmbed(container, twitchData, screenId);
+        container.innerHTML = Twitch.getNativeIframeHtml(twitchData, screenId);
     } else if (kickId) {
-        const screen = AppState.screens.find(item => item.id === screenId);
-        container.innerHTML = Kick.getNativeIframeHtml(kickId, screenId, screen?.kickMuted === true);
+        container.innerHTML = Kick.getNativeIframeHtml(kickId, screenId);
+        Kick.fitNativePlayer(container);
     } else {
         container.innerHTML = `
             <iframe
@@ -527,7 +592,7 @@ function renderNativeVideo(container, link, screenId) {
     }
 }
 
-function initializePlyr(screenId, selector) {
+function initializePlyr(screenId, selector, renderToken = AppState.renderTokens[screenId]) {
     try {
         const player = new Plyr(selector, {
             controls: ['play-large', 'play', 'progress', 'current-time', 'mute', 'volume', 'captions', 'settings', 'pip', 'airplay', 'fullscreen'],
@@ -540,6 +605,10 @@ function initializePlyr(screenId, selector) {
 
         player.on('ready', () => {
             console.log(`Plyr pronto na tela ${screenId}`);
+            registerVolumeController(screenId, {
+                getVolume: () => player.volume,
+                setVolume: volume => { player.volume = volume; }
+            }, renderToken);
             const screen = AppState.screens.find(item => item.id === screenId);
             if (screen?.captionsDisabled && typeof player.toggleCaptions === 'function') {
                 player.toggleCaptions(false);
@@ -636,7 +705,7 @@ function saveConfigurations() {
             link: document.getElementById(`linkInput-${screen.id}`).value.trim(),
             visible: screen.visible,
             captionsDisabled: screen.captionsDisabled,
-            kickMuted: screen.kickMuted === true
+            volume: Number.isFinite(screen.volume) ? screen.volume : 1
         })),
         version: '11.0',
         savedAt: new Date().toISOString()
@@ -701,7 +770,9 @@ function loadConfigurations(config) {
             screen.link = screenConfig.link || '';
             screen.visible = screenConfig.visible !== undefined ? screenConfig.visible : true;
             screen.captionsDisabled = screenConfig.captionsDisabled === true;
-            screen.kickMuted = screenConfig.kickMuted === true;
+            screen.volume = Number.isFinite(screenConfig.volume)
+                ? Math.max(0, Math.min(1, screenConfig.volume))
+                : 1;
             const screenCard = document.querySelector(`.screen-card[data-screen-id="${screen.id}"]`);
             screenCard?.classList.toggle('captions-disabled', screen.captionsDisabled);
             updateCaptionButton(screen.id);

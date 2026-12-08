@@ -6,6 +6,7 @@ const YouTube = {
     name: 'YouTube',
     icon: '<img src="../assets/youtube.svg" alt="YouTube" title="YouTube" class="platform-icon">',
     iconUrl: '../assets/youtube.svg',
+    playerApiPromise: null,
 
     // Verifica se a URL é do YouTube
     isValidUrl: function(link) {
@@ -59,6 +60,68 @@ const YouTube = {
                 allowfullscreen>
             </iframe>
         `;
+    },
+
+    getPlayerHostHtml: function(screenId) {
+        return `<div id="youtube-player-${screenId}" class="youtube-player-host"></div>`;
+    },
+
+    loadPlayerApi: function() {
+        if (window.YT?.Player) return Promise.resolve(window.YT);
+        if (this.playerApiPromise) return this.playerApiPromise;
+
+        this.playerApiPromise = new Promise(resolve => {
+            const previousReady = window.onYouTubeIframeAPIReady;
+            const finish = api => {
+                window.onYouTubeIframeAPIReady = previousReady || null;
+                resolve(api || null);
+            };
+            window.onYouTubeIframeAPIReady = () => {
+                if (typeof previousReady === 'function') previousReady();
+                finish(window.YT);
+            };
+
+            let script = document.querySelector('script[src*="youtube.com/iframe_api"]');
+            if (!script) {
+                script = document.createElement('script');
+                script.src = 'https://www.youtube.com/iframe_api';
+                script.async = true;
+                document.head.appendChild(script);
+            }
+            script.addEventListener('error', () => finish(null), { once: true });
+            setTimeout(() => {
+                if (!window.YT?.Player) finish(null);
+            }, 12000);
+        });
+        return this.playerApiPromise;
+    },
+
+    createPlayer: async function(screenId, videoId) {
+        const api = await this.loadPlayerApi();
+        const target = document.getElementById(`youtube-player-${screenId}`);
+        if (!api?.Player || !target) throw new Error('API do YouTube indisponível');
+
+        return new Promise((resolve, reject) => {
+            let player;
+            try {
+                player = new api.Player(target, {
+                    videoId,
+                    playerVars: {
+                        autoplay: 0,
+                        controls: 1,
+                        playsinline: 1,
+                        rel: 0,
+                        origin: window.location.origin
+                    },
+                    events: {
+                        onReady: event => resolve(event.target),
+                        onError: event => reject(new Error(`Erro do player YouTube: ${event.data}`))
+                    }
+                });
+            } catch (error) {
+                reject(error);
+            }
+        });
     },
 
     // Retorna o objeto de configuração para Plyr

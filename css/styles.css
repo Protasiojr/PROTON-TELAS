@@ -353,8 +353,35 @@ body {
 /* Botões de Controle */
 .control-buttons {
     display: flex;
+    align-items: center;
     gap: 0.25rem;
     flex-shrink: 0;
+}
+
+.unified-volume {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-width: 72px;
+    color: var(--primary-color);
+    font-size: 0.8rem;
+}
+
+.unified-volume[hidden] {
+    display: none !important;
+}
+
+.volume-slider {
+    width: clamp(42px, 7vw, 84px);
+    height: 16px;
+    margin: 0;
+    accent-color: var(--secondary-color);
+    cursor: pointer;
+}
+
+.volume-slider:focus-visible {
+    outline: 2px solid var(--secondary-color);
+    outline-offset: 2px;
 }
 
 .btn-control {
@@ -386,12 +413,7 @@ body {
     background-color: #475569;
 }
 
-.btn-kick-volume.active {
-    background-color: #475569;
-}
-
-.btn-caption-toggle[hidden],
-.btn-kick-volume[hidden] {
+.btn-caption-toggle[hidden] {
     display: none !important;
 }
 

@@ -19,25 +19,52 @@ const Kick = {
     },
 
     // Gera o URL do iframe para player nativo
-    getNativeIframeUrl: function(channelId, muted = false) {
-        const params = new URLSearchParams({ autoplay: 'true', muted: String(muted) });
+    getNativeIframeUrl: function(channelId) {
+        const params = new URLSearchParams({ autoplay: 'true', muted: 'false' });
         return `https://player.kick.com/${encodeURIComponent(channelId)}?${params}`;
     },
 
     // Gera o HTML do iframe para player nativo
-    getNativeIframeHtml: function(channelId, screenId, muted = false) {
-        const iframeUrl = this.getNativeIframeUrl(channelId, muted);
+    getNativeIframeHtml: function(channelId, screenId) {
+        const iframeUrl = this.getNativeIframeUrl(channelId);
         return `
-            <iframe
-                src="${iframeUrl}"
-                width="100%"
-                height="100%"
-                title="Player da KICK"
-                allowfullscreen
-                scrolling="no"
-                allow="autoplay; fullscreen; encrypted-media; picture-in-picture">
-            </iframe>
+            <div class="kick-player-viewport">
+                <iframe
+                    class="kick-player-frame"
+                    src="${iframeUrl}"
+                    width="769"
+                    height="433"
+                    title="Player da KICK"
+                    allowfullscreen
+                    scrolling="no"
+                    allow="autoplay; fullscreen; encrypted-media; picture-in-picture">
+                </iframe>
+            </div>
         `;
+    },
+
+    // Mantém o iframe com viewport desktop e escala sua apresentação para a célula.
+    fitNativePlayer: function(container) {
+        const iframe = container?.querySelector('.kick-player-frame');
+        if (!iframe) return;
+
+        const resize = () => {
+            const widthScale = container.clientWidth / 769;
+            const heightScale = container.clientHeight / 433;
+            const scale = Math.min(widthScale, heightScale, 1);
+            iframe.style.setProperty('--kick-player-scale', String(Math.max(scale, 0.1)));
+        };
+
+        resize();
+        if (typeof ResizeObserver !== 'undefined') {
+            const observer = new ResizeObserver(resize);
+            observer.observe(container);
+            iframe.addEventListener('load', () => {
+                if (iframe.contentDocument?.fullscreenElement) resize();
+            });
+        } else {
+            window.addEventListener('resize', resize);
+        }
     },
 
     // Kick não tem suporte oficial no Plyr

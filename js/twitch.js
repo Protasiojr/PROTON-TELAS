@@ -6,6 +6,7 @@ const Twitch = {
     name: 'Twitch',
     icon: '<img src="../assets/twitch.svg" alt="Twitch" title="Twitch" class="platform-icon">',
     iconUrl: '../assets/twitch.svg',
+    playerApiPromise: null,
 
     // Verifica se a URL é do Twitch
     isValidUrl: function(link) {
@@ -79,6 +80,63 @@ const Twitch = {
                 allow="autoplay; fullscreen; encrypted-media; picture-in-picture">
             </iframe>
         `;
+    },
+
+    loadPlayerApi: function() {
+        if (window.Twitch?.Player) return Promise.resolve(window.Twitch);
+        if (this.playerApiPromise) return this.playerApiPromise;
+
+        this.playerApiPromise = new Promise(resolve => {
+            const script = document.createElement('script');
+            script.src = 'https://player.twitch.tv/js/embed/v1.js';
+            script.async = true;
+            script.onload = () => resolve(window.Twitch?.Player ? window.Twitch : null);
+            script.onerror = () => resolve(null);
+            document.head.appendChild(script);
+        });
+        return this.playerApiPromise;
+    },
+
+    getPlayerHostHtml: function(screenId) {
+        return `<div id="twitch-player-${screenId}" class="twitch-player-host"></div>`;
+    },
+
+    createPlayer: async function(screenId, data) {
+        const api = await this.loadPlayerApi();
+        const parentHost = this.getParentHost();
+        const target = document.getElementById(`twitch-player-${screenId}`);
+        if (!api?.Player || !parentHost || !target || data?.type === 'clip') {
+            throw new Error('Player controlável da Twitch indisponível');
+        }
+
+        return new Promise((resolve, reject) => {
+            const options = {
+                width: '100%',
+                height: '100%',
+                autoplay: false,
+                controls: true,
+                parent: [parentHost]
+            };
+            if (data.type === 'channel') options.channel = data.id;
+            if (data.type === 'video') options.video = data.id;
+
+            try {
+                const player = new api.Player(target.id, options);
+                const timeout = setTimeout(() => reject(new Error('Tempo limite ao iniciar o player Twitch')), 12000);
+                const readyEvent = api.Player.READY || 'ready';
+                player.addEventListener(readyEvent, () => {
+                    clearTimeout(timeout);
+                    resolve(player);
+                });
+                const errorEvent = api.Player.ERROR;
+                if (errorEvent) player.addEventListener(errorEvent, () => {
+                    clearTimeout(timeout);
+                    reject(new Error('Erro ao carregar o player Twitch'));
+                });
+            } catch (error) {
+                reject(error);
+            }
+        });
     },
 
     // Twitch não tem suporte estável no Plyr com parent param

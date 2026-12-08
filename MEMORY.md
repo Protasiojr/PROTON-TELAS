@@ -35,11 +35,21 @@ Atualização feita em 2026-12-08, ainda sem commit no momento desta anotação:
 ## Estado conhecido da KICK
 
 - A integração usa o player oficial `https://player.kick.com/<canal>` em iframe; não há controle do vídeo pelo Plyr.
-- A documentação oficial permite `autoplay` e `muted` como parâmetros do iframe. O player recebe `autoplay=true` e `muted=false`; os controles de volume pertencem à interface nativa da KICK.
-- O guia oficial não publica uma API externa para volume; o volume em níveis é ajustado nos controles nativos dentro do player. A aplicação inclui um botão adjacente para alternar mute usando o parâmetro oficial `muted`; alternar recarrega o iframe.
-- `css/kick.css` define um tamanho mínimo para o iframe e expande a grade com rolagem quando necessário, para evitar cortar o player e seus controles.
-- Referências oficiais: [guia de embed KICK](https://help.kick.com/pt-BR/articles/8010826-como-fazer-embed-da-sua-livestream-da-kick) e [termos para desenvolvedores](https://dev.kick.com/terms-of-service), que exigem o player oficial e proíbem cobrir, modificar ou interferir em seus recursos e anúncios.
+- A KICK documenta `autoplay`, `muted` e tela cheia no embed. O projeto envia `autoplay=true` e `muted=false`.
+- A documentação não especifica uma API externa nem um breakpoint para os controles de volume. Uma implementação multistream da comunidade observa que o player usa controles compactos abaixo de cerca de 769 px; isso é uma observação prática, não um requisito oficial: [referência](https://github.com/designdelulu/multistream).
+- `css/kick.css` mantém o viewport interno do iframe em 769 × 433 px e o escala para caber na célula. `Kick.fitNativePlayer` recalcula a escala com `ResizeObserver`, preservando a grade de até nove telas e o layout desktop do player, que inclui o alto-falante. Em células pequenas, os controles ficam menores; tela cheia os amplia.
+- Não existe botão de volume no Próton Telas. O usuário ajusta o volume pelos controles nativos da KICK.
+- Referências: [guia oficial do embed KICK](https://help.kick.com/pt-BR/articles/8010826-como-fazer-embed-da-sua-livestream-da-kick), [termos de desenvolvedor](https://dev.kick.com/terms-of-service).
 
+## Barra unificada de volume
+
+Atualização feita em 2026-12-08:
+
+- A barra de volume por tela usa APIs oficiais do YouTube IFrame Player e Twitch Embed SDK para canais/VODs; Vimeo e vídeos diretos usam a propriedade de volume do Plyr.
+- Os controles originais permanecem ativos. A KICK e clips da Twitch não exibem a barra do app porque não há API pública de volume compatível documentada; seus controles nativos continuam disponíveis.
+- O volume é salvo por tela na configuração JSON. O campo é opcional ao carregar, portanto arquivos anteriores assumem 100%.
+- Se as APIs externas não carregarem, os embeds oficiais continuam como fallback e a barra do app não aparece para aquela tela.
+- Referências: [YouTube IFrame API](https://developers.google.com/youtube/iframe_api_reference), [Twitch Embed API](https://dev.twitch.tv/docs/embed/video-and-clips), [Vimeo Player SDK](https://developer.vimeo.com/player/sdk/reference), [embed KICK](https://help.kick.com/pt-BR/articles/8010826-como-fazer-embed-da-sua-livestream-da-kick).
 ## Como executar
 
 O README recomenda servir a pasta localmente, por exemplo:
@@ -121,22 +131,19 @@ Os commits abaixo estão no histórico Git disponível. Os títulos são mantido
 - O bloqueio baseado no tamanho do container foi removido. A grade expande as células Twitch e permite rolagem, mantendo o iframe oficial em no mínimo 400 × 300 px.
 - Atualizados `css/twitch.css`, `README.md` e esta memória. A exigência de tamanho da Twitch permanece respeitada.
 
-### 2026-12-08 — controles de volume KICK
+### 2026-12-08 — volume nativo KICK
 
-- O iframe KICK agora define explicitamente `muted=false`, declara dimensões e tem título acessível.
-- Ajustado `css/kick.css` para permitir rolagem da grade quando o espaço de uma célula puder cortar o player oficial de 320 × 240 px.
-- O botão adjacente da aplicação alterna mute pelo parâmetro oficial `muted`; não há controle de volume sobreposto ao iframe. O volume em níveis continua nos controles nativos do player.
-
-### 2026-12-08 — botão de som KICK
-
-- Adicionado botão acessível para alternar som/mudo em cada tela KICK. Usa o parâmetro oficial `muted` e recarrega o iframe, já que o embed não documenta API externa de volume.
-- O estado `kickMuted` é salvo/carregado junto às configurações; arquivos JSON antigos permanecem válidos e assumem som ativado.
-- `README.md` documenta o comportamento e a limitação de volume em níveis.
+- Um botão de mute externo chegou a ser implementado usando o parâmetro oficial `muted`, mas foi removido: ele recarregava o iframe e não dava controle gradual de volume.
+- O player KICK usa uma interface compacta em células estreitas; o iframe agora recebe viewport de 769 × 433 px e é escalado visualmente para caber na célula, mantendo a grade de até nove players e o controle de volume nativo segundo observação prática da comunidade (sem breakpoint oficial publicado).
+- O estado transitório `kickMuted` não é mais salvo; configurações antigas podem conter o campo e seguem carregando, mas ele é ignorado.
+- `Kick.fitNativePlayer` e `css/kick.css` usam um viewport 769 × 433 px com escala responsiva medida por `ResizeObserver`; o layout do grid de até nove telas é preservado e a tela cheia pode expandir o iframe. `README.md` descreve o controle reduzido em células pequenas; `index.html` atualiza as chaves de cache.
 
 ### 2026-12-08 — build Docker
 
 - A imagem `proton-telas:latest` foi construída para `linux/amd64` com Docker Desktop.
 - `AGENTS.md`, `MEMORY.md` e `politicas-twitch.txt` foram adicionados a `.dockerignore` para não serem copiados para o diretório público do Nginx.
+- A imagem `proton-telas:latest` foi reconstruída após o ajuste de escala do player KICK e o container `proton_telas` foi atualizado em `localhost:5500`. O container imediatamente anterior foi preservado como `proton_telas_before_kick_scale`.
+- Build seguinte adicionou a barra unificada de volume para YouTube, Twitch (canais/VODs), Vimeo e vídeos diretos; o container foi atualizado novamente e a versão anterior preservada como `proton_telas_before_unified_volume`.
 
 ## Cuidados para futuras alterações
 
